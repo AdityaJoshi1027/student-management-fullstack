@@ -1,0 +1,4 @@
+# Normalise line endings: commit LF, check out native on Windows.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary

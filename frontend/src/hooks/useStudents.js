@@ -1,0 +1,98 @@
+/**
+ * The app's state machine for loading students from the API.
+ *
+ * Keeping this in one hook means `App` stays readable, and the loading /
+ * error / success transitions are testable in isolation.
+ *
+ * States
+ *   status   'loading' | 'ready' | 'error'
+ *   students array     last successfully loaded records
+ *   error    ApiError|null
+ *
+ * The important behaviour: **a failed load never replaces good data with dummy
+ * data**. If a refresh fails while records are already shown, the records stay
+ * and the error is surfaced alongside them.
+ */
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { listStudents, ApiError } from '../data/api.js';
+
+export function useStudents() {
+  const [students, setStudents] = useState([]);
+  const [status, setStatus] = useState('loading');
+  const [error, setError] = useState(null);
+
+  // Guards against a state update after unmount, and against an older request
+  // resolving after a newer one.
+  const mountedRef = useRef(true);
+  const requestIdRef = useRef(0);
+
+  const load = useCallback(async ({ silent = false } = {}) => {
+    const requestId = ++requestIdRef.current;
+    if (!silent) setStatus('loading');
+
+    try {
+      const data = await listStudents();
+      // Ignore a response that arrived after a newer request started.
+      if (!mountedRef.current || requestId !== requestIdRef.current) return;
+
+      setStudents(Array.isArray(data) ? data : []);
+      setError(null);
+      setStatus('ready');
+    } catch (caught) {
+      if (!mountedRef.current || requestId !== requestIdRef.current) return;
+
+      setError(caught instanceof ApiError ? caught : new ApiError('The request failed.'));
+      setStatus('error');
+    }
+  }, []);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    // `silent` because `status` already starts as 'loading'; setting it again
+    // synchronously inside an effect would trigger a redundant render.
+    //
+    // The lint rule below flags this as a synchronous setState in an effect. It
+    // is not: every setState inside `load` runs after `await listStudents()`, so
+    // the first render is never blocked and no cascading render occurs. The rule
+    // cannot see through the async boundary.
+    // eslint-disable-next-line react/set-state-in-effect
+    load({ silent: true });
+    return () => {
+      mountedRef.current = false;
+    };
+  }, [load]);
+
+  /**
+   * Replace one record in the local list after a successful write.
+   *
+   * The API returns the stored row, so the list always shows what the database
+   * actually holds — including server-set timestamps — rather than an optimistic
+   * guess that might differ.
+   */
+  const replaceStudent = useCallback((updated) => {
+    setStudents((current) =>
+      current.map((student) => (student.id === updated.id ? updated : student))
+    );
+  }, []);
+
+  /** Add a newly created record to the top of the list. */
+  const prependStudent = useCallback((created) => {
+    setStudents((current) => [created, ...current]);
+  }, []);
+
+  /** Remove a deleted record from the list. */
+  const removeStudent = useCallback((id) => {
+    setStudents((current) => current.filter((student) => student.id !== id));
+  }, []);
+
+  return {
+    students,
+    status,
+    error,
+    reload: load,
+    replaceStudent,
+    prependStudent,
+    removeStudent,
+  };
+}
