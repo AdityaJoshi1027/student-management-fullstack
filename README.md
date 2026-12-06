@@ -8,10 +8,19 @@ Node/Express API, with MySQL as the single source of truth.
 - **Database** — MySQL 8
 
 **Repository:** <https://github.com/AdityaJoshi1027/student-management-fullstack>
+**Live demo:** <https://aditya-student-management.netlify.app>
+**Live API:** <https://student-management-api-k1mm.onrender.com/api/students>
 
-> **Demo, not production.** There is no authentication, so the write API is open to anyone
-> who can reach the port. Run it locally; do not expose it to the internet as-is.
-> See [Limitations](#limitations) and [deploy for free](#deploy-for-free).
+> **The public demo is read-only.** Browsing and search work; registering, editing and
+> deleting are disabled (`READ_ONLY=true`) so visitors cannot change the sample data. The
+> full version with all CRUD runs locally — see [Quick start](#quick-start).
+>
+> There is no authentication, so the write API is deliberately locked down in the public
+> deployment. See [Limitations](#limitations) and [deploy for free](#deploy-for-free).
+
+> **First visit is slow.** The API runs on Render's free tier, which sleeps after 15 minutes
+> idle. The first request of the day can take up to a minute; the UI shows a "still waking
+> up" message and then loads normally.
 
 ---
 
@@ -241,9 +250,17 @@ All captured from the running application on this machine.
 
 ## Deploy for free
 
-A complete step-by-step walkthrough is in **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** —
-including the parts that trip people up (baking the API URL into the build, and updating
-CORS after the frontend gets its URL).
+**This project is deployed:**
+
+| Layer | Service | URL |
+| --- | --- | --- |
+| Frontend | Netlify | <https://aditya-student-management.netlify.app> |
+| API | Render (free web service) | <https://student-management-api-k1mm.onrender.com> |
+| Database | TiDB Cloud Starter | `test` database, `students` table, 6 fictional records |
+
+A complete step-by-step walkthrough for deploying your own copy is in
+**[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** — including the parts that trip people up
+(baking the API URL into the build, and updating CORS after the frontend gets its URL).
 
 **The free stack:**
 
@@ -262,6 +279,12 @@ within generous limits, and works with `mysql2` unchanged.
 inactivity and take ~1 minute to wake. The app is built for this — the request timeout is
 60 seconds and the UI shows *"Still waking up the server…"* after 5 seconds — but the first
 visitor after an idle period will wait. If that's unacceptable, it needs a paid tier.
+
+**Read-only mode.** The public deployment sets `READ_ONLY=true`, which makes
+`POST`/`PUT`/`PATCH`/`DELETE` return 403 before they reach a controller. Reads and search are
+unaffected. Locally the default is `READ_ONLY=false`, so full CRUD works. The frontend
+detects the mode from `/api/health` and replaces the form with an explanation instead of
+offering controls that would fail.
 
 **Config files already in the repo:**
 

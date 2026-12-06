@@ -177,6 +177,51 @@ works in a *deployed* configuration, not just locally.
 
 ---
 
+## Live deployment verification
+
+The project was deployed on 2026-12-06 and verified against the running services, not just
+locally.
+
+**Deployed URLs**
+
+| Layer | URL |
+| --- | --- |
+| Frontend | https://aditya-student-management.netlify.app |
+| API | https://student-management-api-k1mm.onrender.com |
+| Database | TiDB Cloud Starter, `test` database |
+
+| # | Check | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | TiDB reachable over TLS from this machine | **PASS** | `8.0.11-TiDB-v8.5.3-serverless`, `Ssl_cipher: TLS_AES_128_GCM_SHA256` |
+| 2 | Table created on TiDB via `schema-cloud.sql` | **PASS** | 4 indexes present: PRIMARY, roll_number, email, name |
+| 3 | 6 fictional records seeded | **PASS** | `SELECT` returned ids 1–6 |
+| 4 | Render service builds and starts | **PASS** | Deploy status `live` |
+| 5 | Live `/api/health` | **PASS** | `{"database":"connected","readOnly":true,"students":6}` |
+| 6 | Live `/api/students` | **PASS** | `count: 6`, newest first |
+| 7 | Live search | **PASS** | `?search=priya` → 1 match |
+| 8 | Live write refused | **PASS** | `DELETE /api/students/1` → 403 `READ_ONLY` |
+| 9 | CORS allows the Netlify origin | **PASS** | `access-control-allow-origin: https://aditya-student-management.netlify.app` |
+| 10 | CORS refuses other origins | **PASS** | `Origin: https://evil.example.com` → 403 |
+| 11 | Frontend loads records from the live API | **PASS** | 6 rows, stats `6 / 6 / 3.5` |
+| 12 | Read-only UI on the live site | **PASS** | "Read-only demo" card, 0 Edit/Delete buttons, "View only" per row |
+| 13 | Live search works in the browser | **PASS** | "1 of 6 students match "priya"" |
+| 14 | Write refused from the real browser origin | **PASS** | `fetch` POST → 403 `READ_ONLY` |
+| 15 | Blocked write did not reach the database | **PASS** | Row count still 6; zero rows with the test roll number |
+| 16 | Full local suites still green | **PASS** | 60 backend + 30 frontend |
+
+### Bugs found during deployment
+
+1. **Netlify received the bundle as a single file with backslashes in its name.** The first
+   deploy uploaded `assets\index-DcEFoAyO.js` as one literal filename instead of a folder,
+   so `/assets/index-DcEFoAyO.js` returned 404 and the page rendered blank. Cause: Windows
+   `Compress-Archive` writes `\` as the separator. Fixed by building the zip with explicit
+   forward-slash entry names. Verified: asset returns 200 and the app renders.
+2. **CORS change did not take effect on a running service.** Updating `CORS_ORIGIN` through
+   the API changed the stored value, but the running process kept the old one, so the
+   Netlify origin got 403. Fixed by triggering a redeploy; verified the header now returns.
+
+---
+
 ## Not covered
 
 | Area | Why |
