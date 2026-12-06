@@ -33,6 +33,41 @@ different host.
 
 ---
 
+## Can I just use GitHub Pages for everything?
+
+A fair question, since Pages is free and you already have the account. The answer is **no
+for this project**, and it is worth understanding why rather than finding out after a
+broken deploy.
+
+GitHub Pages serves **static files only** — HTML, CSS, JavaScript. It cannot run a Node
+process and cannot host a database. That splits the four weeks like this:
+
+| Week | GitHub Pages? | Why |
+| --- | --- | --- |
+| 1 — Portfolio | ✅ Live | Pure HTML/CSS/JS |
+| 2 — React app | ✅ Live | Entirely client-side; `localStorage` lives in the browser |
+| 3 — REST API | ❌ No | Needs a running Node process and MySQL |
+| 4 — Full stack | ❌ No | The UI is static, but it needs the API behind it |
+
+Week 2 is genuinely deployed on Pages:
+<https://adityajoshi1027.github.io/student-management-react/>
+
+**For Week 4 the frontend alone could sit on Pages** — the build is static. What cannot go
+there is the API and the database, which is the entire point of the week. So Pages would
+only replace the Netlify step; you would still need Render and TiDB. That is one platform
+fewer, if you prefer it:
+
+1. Set `base: '/student-management-fullstack/'` in `frontend/vite.config.js`. Pages serves
+   from a subpath, and without this the deployed page is blank.
+2. Build with `VITE_API_BASE_URL` set, and publish `frontend/dist` with an Actions workflow.
+3. Add `https://adityajoshi1027.github.io` to `CORS_ORIGIN` on Render.
+
+The catch: on Pages the site lives under `/<repo>/`, which breaks if you ever rename the
+repository. Netlify serves from the root. Either works — the guide below uses Netlify
+because there is less to get wrong.
+
+---
+
 ## What you need before starting
 
 - A GitHub account (you have one: `AdityaJoshi1027`)
