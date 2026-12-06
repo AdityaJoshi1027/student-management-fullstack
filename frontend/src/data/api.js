@@ -28,8 +28,16 @@ const BASE_URL = (
   import.meta.env?.VITE_API_BASE_URL || 'http://localhost:3000'
 ).replace(/\/+$/, '');
 
-/** Request timeout. Without one, a hung backend leaves the UI spinning forever. */
-const TIMEOUT_MS = 10_000;
+/**
+ * Request timeout.
+ *
+ * Generous on purpose. Free Node hosts (Render, Railway) put idle services to
+ * sleep, and a cold start can take 30–60 seconds. A 10-second timeout would
+ * show "could not reach the server" to every first visitor of the day, which
+ * is exactly the wrong first impression. 60s covers a cold start while still
+ * failing eventually if the backend is genuinely down.
+ */
+const TIMEOUT_MS = 60_000;
 
 /**
  * An error from the API (or from failing to reach it).

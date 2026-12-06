@@ -1,0 +1,49 @@
+# Render Blueprint — deploys the backend API from this repository.
+#
+# HOW TO USE
+#   1. Push this file to GitHub (it must sit at the repo root).
+#   2. Render Dashboard -> New -> Blueprint -> pick this repository.
+#   3. Render reads this file and creates the service.
+#   4. Fill in the environment variables marked "sync: false" in the dashboard
+#      (DB_HOST, DB_USER, DB_PASSWORD, DB_NAME, CORS_ORIGIN). They are
+#      deliberately not stored in git.
+#
+# NOTE: Render's free web services sleep after 15 minutes without traffic and
+# take ~1 minute to wake. That is fine for a portfolio demo; the frontend shows
+# its offline panel if the API is asleep, and a reload brings it back.
+#
+# Render has NO free MySQL. Use TiDB Cloud Starter (free, MySQL-compatible)
+# for the database. See docs/DEPLOYMENT.md.
+
+services:
+  - type: web
+    name: student-management-api
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_SSL
+        value: "true"
+      # PORT is provided by Render automatically — do not set it.
+
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false
+
+      # Your Netlify URL, exactly, e.g. https://your-site.netlify.app
+      # No trailing slash. Multiple origins may be comma-separated.
+      - key: CORS_ORIGIN
+        sync: false

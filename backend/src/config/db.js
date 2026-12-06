@@ -32,9 +32,13 @@ function getPool() {
       // MySQL 8 defaults new users to caching_sha2_password, which needs the
       // server's RSA public key on a non-TLS connection. Without this flag the
       // first connection after a server restart fails with "needs the server's
-      // RSA public key". Allowing retrieval is acceptable here because this is a
-      // localhost demo; a deployed app should connect over TLS instead.
+      // RSA public key". Allowing retrieval is acceptable for a localhost demo;
+      // over TLS (the deployed case) the key exchange is already encrypted.
       allowPublicKeyRetrieval: true,
+      // Managed MySQL providers require TLS. `rejectUnauthorized: true` means the
+      // certificate is actually verified rather than merely encrypted — do not
+      // relax this, or TLS stops protecting against a man-in-the-middle.
+      ...(env.db.ssl ? { ssl: { rejectUnauthorized: true } } : {}),
     });
   }
   return pool;

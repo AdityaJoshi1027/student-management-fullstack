@@ -11,7 +11,7 @@ Node/Express API, with MySQL as the single source of truth.
 
 > **Demo, not production.** There is no authentication, so the write API is open to anyone
 > who can reach the port. Run it locally; do not expose it to the internet as-is.
-> See [Limitations](#limitations) and [deployment notes](#deployment-not-performed).
+> See [Limitations](#limitations) and [deploy for free](#deploy-for-free).
 
 ---
 
@@ -23,7 +23,7 @@ Node/Express API, with MySQL as the single source of truth.
 - [How it works](#how-it-works)
 - [Testing](#testing)
 - [Screenshots](#screenshots)
-- [Deployment (not performed)](#deployment-not-performed)
+- [Deploy for free](#deploy-for-free)
 - [Limitations](#limitations)
 
 ---
@@ -153,12 +153,16 @@ student-management-fullstack/
 │
 ├── docs/
 │   ├── ARCHITECTURE.md            # data flow, contracts, decisions
+│   ├── DEPLOYMENT.md              # free hosting, step by step
 │   ├── TEST_REPORT.md             # actual results, including what was not run
 │   ├── DATA_MODEL.md              # the shared field contract
+│   ├── PROJECT_OVERVIEW.md
 │   ├── VIVA_NOTES.md
 │   ├── LINKEDIN_POST.md
 │   └── screenshots/
 │
+├── netlify.toml                   # frontend build config
+├── render.yaml                    # API Blueprint
 ├── start.bat
 └── README.md
 ```
@@ -235,44 +239,41 @@ All captured from the running application on this machine.
 
 ---
 
-## Deployment (not performed)
+## Deploy for free
 
-No deployment was carried out — there were no hosting credentials, and inventing a live URL
-would be dishonest. These are the steps that would work.
+A complete step-by-step walkthrough is in **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** —
+including the parts that trip people up (baking the API URL into the build, and updating
+CORS after the frontend gets its URL).
 
-**1. Database** — managed MySQL (PlanetScale, Railway, Aiven, or a VPS):
+**The free stack:**
 
-```bash
-mysql -h <host> -u <user> -p <db> < backend/schema.sql
-```
+| Layer | Service | Cost |
+| --- | --- | --- |
+| Frontend | Netlify | Free |
+| API | Render (free web service) | Free |
+| Database | TiDB Cloud Starter (MySQL-compatible) | Free |
 
-Do **not** run `seed.sql` against a public database unless you want the demo records.
+**Why TiDB for the database:** there is no free MySQL left on the obvious hosts. Aiven
+stopped offering it ("You can no longer create new MySQL services on the free plan"), and
+Render's free databases are Postgres only. TiDB Cloud Starter is MySQL-compatible, free
+within generous limits, and works with `mysql2` unchanged.
 
-**2. Backend** — Render, Railway, Fly.io or similar:
+**One thing to know before you start:** Render's free services sleep after 15 minutes of
+inactivity and take ~1 minute to wake. The app is built for this — the request timeout is
+60 seconds and the UI shows *"Still waking up the server…"* after 5 seconds — but the first
+visitor after an idle period will wait. If that's unacceptable, it needs a paid tier.
 
-| Variable | Value |
-| --- | --- |
-| `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` | from the MySQL provider |
-| `PORT` | the platform's port |
-| `NODE_ENV` | `production` |
-| `CORS_ORIGIN` | your deployed frontend origin, exactly |
+**Config files already in the repo:**
 
-Start command: `npm start` (working directory `backend/`).
+- `netlify.toml` — base directory, build command, SPA redirect, cache headers
+- `render.yaml` — Render Blueprint for the API, with secrets marked `sync: false`
+- `backend/schema-cloud.sql` — creates the table without `CREATE DATABASE`, for providers
+  that hand you a fixed database (TiDB gives you one called `test`)
 
-If the provider's MySQL requires TLS, add `ssl` to the pool options in
-`backend/src/config/db.js` and remove `allowPublicKeyRetrieval` — see the comment there.
-
-**3. Frontend** — Netlify, Vercel or Cloudflare Pages:
-
-- Build command `npm run build`, publish directory `dist`, base directory `frontend/`
-- Environment variable `VITE_API_BASE_URL=https://your-api-host`
-
-**Important:** `VITE_*` values are compiled into the browser bundle. They are public. Never
-put a secret there.
-
-**4. Before making it public**, add authentication. An open write endpoint on the internet
-will be found and filled with junk. A safe middle ground for a portfolio demo is to host
-the frontend against a read-only API (GET routes only) and describe the write features.
+**Security, stated plainly:** the deployed API has **no authentication**. Anyone who finds
+the URL can delete every record. For a public portfolio link, deploy a read-only version
+(comment out the write routes) or add auth first. Never put real student data there.
+`docs/DEPLOYMENT.md` explains both options.
 
 ---
 

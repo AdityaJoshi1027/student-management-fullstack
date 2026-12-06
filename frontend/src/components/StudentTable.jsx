@@ -11,6 +11,7 @@
  *   onEdit       function  (student)
  *   onDelete     function  (student)
  *   loading      boolean   first load in progress: show skeletons, not "empty"
+ *   isSlow       boolean   the load has taken a while (free-host cold start)
  *   disabled     boolean   a write is in flight: disable the row actions
  */
 export default function StudentTable({
@@ -19,6 +20,7 @@ export default function StudentTable({
   onEdit,
   onDelete,
   loading = false,
+  isSlow = false,
   disabled = false,
 }) {
   // A first load must not say "No students yet" — it has not looked yet.
@@ -26,7 +28,14 @@ export default function StudentTable({
     return (
       <div className="empty-state" aria-busy="true">
         <h3>Loading students…</h3>
-        <p>Fetching records from the database.</p>
+        {isSlow ? (
+          <p>
+            Still waking up the server. Free hosting puts the API to sleep when idle, and
+            the first request of the day can take up to a minute. Please wait…
+          </p>
+        ) : (
+          <p>Fetching records from the database.</p>
+        )}
       </div>
     );
   }

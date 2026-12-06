@@ -46,6 +46,20 @@ function readOrigins() {
     .filter(Boolean);
 }
 
+/**
+ * Whether to connect to MySQL over TLS.
+ *
+ * Managed MySQL providers (TiDB Cloud, PlanetScale, Aiven, Railway's public
+ * endpoint) require TLS and will refuse a plain connection. A local MySQL on
+ * `localhost` usually has no certificate, so TLS defaults to off.
+ */
+function readBoolean(name, fallback) {
+  const raw = read(name, fallback ? 'true' : 'false').toLowerCase();
+  if (['true', '1', 'yes'].includes(raw)) return true;
+  if (['false', '0', 'no'].includes(raw)) return false;
+  throw new Error(`${name} must be true or false (got "${raw}").`);
+}
+
 const env = {
   nodeEnv: read('NODE_ENV', 'development'),
   port: readPort('PORT', 3000),
@@ -56,6 +70,7 @@ const env = {
     user: read('DB_USER'),
     password: read('DB_PASSWORD'),
     database: read('DB_NAME'),
+    ssl: readBoolean('DB_SSL', false),
   },
 
   corsOrigins: readOrigins(),

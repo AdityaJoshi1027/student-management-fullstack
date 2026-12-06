@@ -35,6 +35,7 @@ export default function App() {
     students,
     status,
     error: loadError,
+    isSlow,
     reload,
     replaceStudent,
     prependStudent,
@@ -307,6 +308,7 @@ export default function App() {
                 onEdit={handleEdit}
                 onDelete={handleRequestDelete}
                 loading={isLoading}
+                isSlow={isSlow}
                 disabled={busy !== 'idle'}
               />
             </div>

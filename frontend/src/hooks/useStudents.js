@@ -21,31 +21,58 @@ export function useStudents() {
   const [students, setStudents] = useState([]);
   const [status, setStatus] = useState('loading');
   const [error, setError] = useState(null);
+  // True once a load has been running for a while. A free host that has put the
+  // API to sleep takes 30–60s to wake, so the UI should explain the wait
+  // instead of looking frozen.
+  const [isSlow, setIsSlow] = useState(false);
 
   // Guards against a state update after unmount, and against an older request
   // resolving after a newer one.
   const mountedRef = useRef(true);
   const requestIdRef = useRef(0);
+  const slowTimerRef = useRef(null);
 
-  const load = useCallback(async ({ silent = false } = {}) => {
-    const requestId = ++requestIdRef.current;
-    if (!silent) setStatus('loading');
-
-    try {
-      const data = await listStudents();
-      // Ignore a response that arrived after a newer request started.
-      if (!mountedRef.current || requestId !== requestIdRef.current) return;
-
-      setStudents(Array.isArray(data) ? data : []);
-      setError(null);
-      setStatus('ready');
-    } catch (caught) {
-      if (!mountedRef.current || requestId !== requestIdRef.current) return;
-
-      setError(caught instanceof ApiError ? caught : new ApiError('The request failed.'));
-      setStatus('error');
+  const clearSlowTimer = useCallback(() => {
+    if (slowTimerRef.current) {
+      window.clearTimeout(slowTimerRef.current);
+      slowTimerRef.current = null;
     }
   }, []);
+
+  const load = useCallback(
+    async ({ silent = false } = {}) => {
+      const requestId = ++requestIdRef.current;
+      if (!silent) setStatus('loading');
+
+      // Start the "this is taking a while" timer for every load.
+      clearSlowTimer();
+      setIsSlow(false);
+      slowTimerRef.current = window.setTimeout(() => {
+        if (mountedRef.current && requestId === requestIdRef.current) setIsSlow(true);
+      }, 5000);
+
+      try {
+        const data = await listStudents();
+        // Ignore a response that arrived after a newer request started.
+        if (!mountedRef.current || requestId !== requestIdRef.current) return;
+
+        setStudents(Array.isArray(data) ? data : []);
+        setError(null);
+        setStatus('ready');
+      } catch (caught) {
+        if (!mountedRef.current || requestId !== requestIdRef.current) return;
+
+        setError(caught instanceof ApiError ? caught : new ApiError('The request failed.'));
+        setStatus('error');
+      } finally {
+        if (requestId === requestIdRef.current) {
+          clearSlowTimer();
+          setIsSlow(false);
+        }
+      }
+    },
+    [clearSlowTimer]
+  );
 
   useEffect(() => {
     mountedRef.current = true;
@@ -60,8 +87,9 @@ export function useStudents() {
     load({ silent: true });
     return () => {
       mountedRef.current = false;
+      clearSlowTimer();
     };
-  }, [load]);
+  }, [load, clearSlowTimer]);
 
   /**
    * Replace one record in the local list after a successful write.
@@ -90,6 +118,7 @@ export function useStudents() {
     students,
     status,
     error,
+    isSlow,
     reload: load,
     replaceStudent,
     prependStudent,

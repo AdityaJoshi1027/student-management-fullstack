@@ -156,6 +156,27 @@ never created. Changed to `R001`/`R002`. The API was right, the test data was wr
 
 ---
 
+## Deployment-readiness checks
+
+Added when preparing the free-hosting guide (`docs/DEPLOYMENT.md`). These verify the code
+works in a *deployed* configuration, not just locally.
+
+| # | Check | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | `schema-cloud.sql` creates the table without `CREATE DATABASE` | **PASS** | Applied to a scratch DB; `DESCRIBE` and `SHOW INDEX` matched the local schema |
+| 2 | `DB_SSL=true` actually encrypts the connection | **PASS** | `SHOW STATUS LIKE 'Ssl_cipher'` → `TLS_AES_256_GCM_SHA384` |
+| 3 | TLS certificate is **verified**, not ignored | **PASS** | With `DB_SSL=true` against local MySQL's self-signed cert, connection correctly failed with `self-signed certificate in certificate chain` |
+| 4 | `VITE_API_BASE_URL` is baked into the production bundle | **PASS** | Built with a placeholder Render URL; that string present in `dist/assets/*.js`, `localhost:3000` absent |
+| 5 | `npm ci` works for `backend/` and `frontend/` | **PASS** | Both exit 0 from clean temp dirs (the build commands use `npm ci`) |
+| 6 | Cold-start UI: slow-loading message appears | **PASS** | Against a proxy delaying every response 8s, "Still waking up the server…" appeared at ~5s |
+| 7 | Cold-start UI: load still succeeds after the delay | **PASS** | 7 rows loaded at ~8s, no false error |
+| 8 | 60s timeout replaced the old 10s one | **PASS** | `TIMEOUT_MS` in `data/api.js`; a 10s limit would have failed every cold start |
+| 9 | CORS rejects a non-allowlisted origin | **PASS** | Observed during testing: `:4181` blocked until added to `CORS_ORIGIN` |
+| 10 | Full suite still green after the changes | **PASS** | 55 backend + 30 frontend |
+| 11 | The actual deployment | **NOT RUN** | No Render/Netlify/TiDB account or authorisation. The guide is written from current provider docs, but no live URL was created. |
+
+---
+
 ## Not covered
 
 | Area | Why |
