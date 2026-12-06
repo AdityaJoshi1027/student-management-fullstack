@@ -30,6 +30,11 @@ services:
         value: production
       - key: DB_SSL
         value: "true"
+      # The public deployment is read-only: visitors can browse and search, but
+      # POST/PUT/DELETE return 403 so the sample data cannot be changed. Set this
+      # to "false" only if you have added authentication.
+      - key: READ_ONLY
+        value: "true"
       # PORT is provided by Render automatically — do not set it.
 
       - key: DB_HOST
