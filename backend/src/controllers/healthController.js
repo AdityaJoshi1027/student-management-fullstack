@@ -7,6 +7,7 @@
  */
 
 const { count } = require('../models/studentModel');
+const env = require('../config/env');
 
 async function health(req, res) {
   try {
@@ -15,6 +16,9 @@ async function health(req, res) {
       success: true,
       status: 'ok',
       database: 'connected',
+      // Lets a client discover that writes are disabled before it offers a form
+      // that would fail. The frontend reads this on load.
+      readOnly: env.readOnly,
       students,
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),

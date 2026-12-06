@@ -645,6 +645,39 @@ code {
   justify-content: flex-end;
 }
 
+/* Read-only mode: the actions cell shows a quiet label instead of buttons. */
+.row-actions__note {
+  display: block;
+  text-align: right;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+  cursor: default;
+}
+
+/* --------------------------------------------------------------------------
+   Read-only demo card (replaces the form on the public deployment)
+   -------------------------------------------------------------------------- */
+
+.read-only-card {
+  position: sticky;
+  top: 1.5rem;
+}
+
+.read-only-list {
+  margin: 0.9rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.82rem;
+  line-height: 1.8;
+  color: var(--ink-700);
+}
+
+/* With no form on the left, the list can use the full width. */
+.layout--read-only {
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+}
+
 /* --------------------------------------------------------------------------
    Empty state
    -------------------------------------------------------------------------- */

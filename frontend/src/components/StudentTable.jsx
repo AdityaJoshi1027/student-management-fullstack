@@ -13,6 +13,7 @@
  *   loading      boolean   first load in progress: show skeletons, not "empty"
  *   isSlow       boolean   the load has taken a while (free-host cold start)
  *   disabled     boolean   a write is in flight: disable the row actions
+ *   readOnly     boolean   the API refuses writes: hide the row actions
  */
 export default function StudentTable({
   students,
@@ -22,6 +23,7 @@ export default function StudentTable({
   loading = false,
   isSlow = false,
   disabled = false,
+  readOnly = false,
 }) {
   // A first load must not say "No students yet" — it has not looked yet.
   if (loading && totalCount === 0) {
@@ -72,7 +74,9 @@ export default function StudentTable({
             <th scope="col">Semester</th>
             <th scope="col">Contact</th>
             <th scope="col">
-              <span className="visually-hidden">Actions</span>
+              <span className="visually-hidden">
+                {readOnly ? 'Actions (disabled in this demo)' : 'Actions'}
+              </span>
             </th>
           </tr>
         </thead>
@@ -100,26 +104,32 @@ export default function StudentTable({
                 {student.phone && <span className="student-phone">{student.phone}</span>}
               </td>
               <td data-label="Actions">
-                <div className="row-actions">
-                  <button
-                    className="btn btn--small btn--ghost"
-                    type="button"
-                    onClick={() => onEdit(student)}
-                    aria-label={`Edit ${student.name}`}
-                    disabled={disabled}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    className="btn btn--small btn--danger"
-                    type="button"
-                    onClick={() => onDelete(student)}
-                    aria-label={`Delete ${student.name}`}
-                    disabled={disabled}
-                  >
-                    Delete
-                  </button>
-                </div>
+                {readOnly ? (
+                  <span className="row-actions__note" title="Writes are disabled in this public demo">
+                    View only
+                  </span>
+                ) : (
+                  <div className="row-actions">
+                    <button
+                      className="btn btn--small btn--ghost"
+                      type="button"
+                      onClick={() => onEdit(student)}
+                      aria-label={`Edit ${student.name}`}
+                      disabled={disabled}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="btn btn--small btn--danger"
+                      type="button"
+                      onClick={() => onDelete(student)}
+                      aria-label={`Delete ${student.name}`}
+                      disabled={disabled}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                )}
               </td>
             </tr>
           ))}

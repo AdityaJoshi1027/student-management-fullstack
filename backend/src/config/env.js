@@ -64,6 +64,14 @@ const env = {
   nodeEnv: read('NODE_ENV', 'development'),
   port: readPort('PORT', 3000),
 
+  /**
+   * Block POST/PUT/PATCH/DELETE entirely.
+   *
+   * Off by default so local development keeps full CRUD. The deployed demo sets
+   * `READ_ONLY=true` so visitors can browse but cannot modify the sample data.
+   */
+  readOnly: readBoolean('READ_ONLY', false),
+
   db: {
     host: read('DB_HOST', 'localhost'),
     port: readPort('DB_PORT', 3306),

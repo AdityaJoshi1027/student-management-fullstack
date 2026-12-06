@@ -13,6 +13,7 @@ const healthRoutes = require('./routes/healthRoutes');
 const studentRoutes = require('./routes/studentRoutes');
 const notFoundHandler = require('./middleware/notFoundHandler');
 const errorHandler = require('./middleware/errorHandler');
+const readOnlyGuard = require('./middleware/readOnlyGuard');
 
 const app = express();
 
@@ -77,21 +78,33 @@ app.get('/', (req, res) => {
     success: true,
     name: 'Student Management API',
     version: '1.0.0',
-    endpoints: [
-      'GET    /api/health',
-      'GET    /api/students',
-      'GET    /api/students?search=<term>',
-      'GET    /api/students/:id',
-      'POST   /api/students',
-      'PUT    /api/students/:id',
-      'DELETE /api/students/:id',
-    ],
+    readOnly: env.readOnly,
+    endpoints: env.readOnly
+      ? [
+          'GET    /api/health',
+          'GET    /api/students',
+          'GET    /api/students?search=<term>',
+          'GET    /api/students/:id',
+          '(writes disabled: this deployment is read-only)',
+        ]
+      : [
+          'GET    /api/health',
+          'GET    /api/students',
+          'GET    /api/students?search=<term>',
+          'GET    /api/students/:id',
+          'POST   /api/students',
+          'PUT    /api/students/:id',
+          'DELETE /api/students/:id',
+        ],
     documentation: 'See README.md and docs/API_REFERENCE.md',
   });
 });
 
 app.use('/api/health', healthRoutes);
-app.use('/api/students', studentRoutes);
+
+// Placed before the student routes so a blocked write never reaches a controller
+// and never touches the database.
+app.use('/api/students', readOnlyGuard(env.readOnly), studentRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

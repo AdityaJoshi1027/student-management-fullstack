@@ -15,7 +15,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { listStudents, ApiError } from '../data/api.js';
+import { listStudents, checkHealth, ApiError } from '../data/api.js';
 
 export function useStudents() {
   const [students, setStudents] = useState([]);
@@ -25,6 +25,9 @@ export function useStudents() {
   // API to sleep takes 30–60s to wake, so the UI should explain the wait
   // instead of looking frozen.
   const [isSlow, setIsSlow] = useState(false);
+  // Set when the API reports that writes are disabled (the public demo). The UI
+  // hides the form and row actions rather than offering controls that would 403.
+  const [readOnly, setReadOnly] = useState(false);
 
   // Guards against a state update after unmount, and against an older request
   // resolving after a newer one.
@@ -59,6 +62,18 @@ export function useStudents() {
         setStudents(Array.isArray(data) ? data : []);
         setError(null);
         setStatus('ready');
+
+        // Ask the API whether writes are enabled. This is best-effort: if it
+        // fails we keep the default (writable) and the first write attempt will
+        // surface the real error, so a health hiccup never hides the UI.
+        try {
+          const health = await checkHealth();
+          if (mountedRef.current && requestId === requestIdRef.current) {
+            setReadOnly(Boolean(health?.readOnly));
+          }
+        } catch {
+          // Ignored deliberately — see above.
+        }
       } catch (caught) {
         if (!mountedRef.current || requestId !== requestIdRef.current) return;
 
@@ -119,6 +134,7 @@ export function useStudents() {
     status,
     error,
     isSlow,
+    readOnly,
     reload: load,
     replaceStudent,
     prependStudent,

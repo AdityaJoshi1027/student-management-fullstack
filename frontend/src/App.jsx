@@ -36,6 +36,7 @@ export default function App() {
     status,
     error: loadError,
     isSlow,
+    readOnly,
     reload,
     replaceStudent,
     prependStudent,
@@ -288,17 +289,38 @@ export default function App() {
             </button>
           </div>
         ) : (
-          <div className="layout">
+          <div className={`layout${readOnly ? ' layout--read-only' : ''}`}>
             <div className="layout__form">
-              <StudentForm
-                values={formValues}
-                errors={formErrors}
-                mode={editingId ? 'edit' : 'create'}
-                onChange={handleFieldChange}
-                onSubmit={handleSubmit}
-                onCancel={handleCancelEdit}
-                disabled={busy === 'saving' || isLoading}
-              />
+              {readOnly ? (
+                /* The public demo runs against a read-only API. Showing a form
+                   that would always 403 is worse than explaining the situation. */
+                <div className="card read-only-card">
+                  <h2 className="card__title">Read-only demo</h2>
+                  <p className="card__hint">
+                    This public deployment lets you browse and search the records, but
+                    creating, editing and deleting are disabled so the sample data cannot be
+                    changed by visitors.
+                  </p>
+                  <p className="card__hint">
+                    The full version — registration, editing, deletion, with client and server
+                    validation — runs locally. The source is on GitHub.
+                  </p>
+                  <ul className="read-only-list">
+                    <li>Search and browse: enabled</li>
+                    <li>Register / edit / delete: disabled</li>
+                  </ul>
+                </div>
+              ) : (
+                <StudentForm
+                  values={formValues}
+                  errors={formErrors}
+                  mode={editingId ? 'edit' : 'create'}
+                  onChange={handleFieldChange}
+                  onSubmit={handleSubmit}
+                  onCancel={handleCancelEdit}
+                  disabled={busy === 'saving' || isLoading}
+                />
+              )}
             </div>
 
             <div className="layout__list">
@@ -310,6 +332,7 @@ export default function App() {
                 loading={isLoading}
                 isSlow={isSlow}
                 disabled={busy !== 'idle'}
+                readOnly={readOnly}
               />
             </div>
           </div>
@@ -317,7 +340,10 @@ export default function App() {
       </main>
 
       <footer className="app-footer">
-        <p>React + Vite · Express · MySQL · records persist in the database</p>
+        <p>
+          React + Vite · Express · MySQL · records persist in the database
+          {readOnly ? ' · public demo is read-only' : ''}
+        </p>
       </footer>
 
       <ConfirmDialog
